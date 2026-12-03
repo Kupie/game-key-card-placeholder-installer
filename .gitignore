@@ -1,0 +1,9 @@
+/build/
+/backups/
+/experiments/
+/tests/
+/test.sh
+/*.elf
+/*.nro
+/*.nacp
+/*.map
