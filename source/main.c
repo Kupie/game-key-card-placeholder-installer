@@ -29,6 +29,9 @@ static FILE *s_log;
 static Service s_manager;
 static bool s_ns, s_ncm, s_manager_open;
 static bool s_ready, s_record_exists, s_record_matches, s_entity_installed, s_marker;
+static u64 s_card_ids[CARD_CAPACITY];
+static s32 s_card_count;
+static s32 s_selected;
 static u64 s_card_id;
 static NcmContentMetaKey s_key;
 static char s_marker_path[MARKER_PATH_SIZE];
@@ -184,8 +187,12 @@ done:
 }
 
 static void inspect(void) {
+    const u64 previous_card_id = s_card_id;
     s_ready = s_record_exists = s_record_matches = s_entity_installed = s_marker = false;
     s_card_id = 0;
+    s_card_count = 0;
+    s_selected = 0;
+    memset(s_card_ids, 0, sizeof(s_card_ids));
     s_marker_path[0] = 0;
     memset(&s_key, 0, sizeof(s_key));
     s_title_name[0] = 0;
@@ -210,14 +217,28 @@ static void inspect(void) {
     result("NS ListApplicationIdOnGameCard", rc);
     note("Card application count=%d", count);
     if (R_FAILED(rc)) goto fail;
-    if (count != 1) {
-        snprintf(s_status, sizeof(s_status), count > 1
-            ? "This card lists multiple games. This installer supports one game per card."
-            : "No game was found on the inserted card.");
+    if (count < 0) count = 0;
+    if (count > CARD_CAPACITY) count = CARD_CAPACITY;
+    for (s32 i = 0; i < count; ++i) {
+        if (!card_ids[i]) continue;
+        s_card_ids[s_card_count++] = card_ids[i];
+        note("Card application[%d]=%016llx", s_card_count - 1, (unsigned long long)card_ids[i]);
+    }
+    if (s_card_count <= 0) {
+        snprintf(s_status, sizeof(s_status), "No game was found on the inserted card.");
         return;
     }
-    s_card_id = card_ids[0];
-    note("Card application=%016llx", (unsigned long long)s_card_id);
+    if (previous_card_id) {
+        for (s32 i = 0; i < s_card_count; ++i) {
+            if (s_card_ids[i] == previous_card_id) {
+                s_selected = i;
+                break;
+            }
+        }
+    }
+    s_card_id = s_card_ids[s_selected];
+    note("Selected card application[%d/%d]=%016llx", s_selected + 1, s_card_count,
+        (unsigned long long)s_card_id);
     NcmContentMetaDatabase db = {0};
     rc = ncmOpenContentMetaDatabase(&db, NcmStorageId_GameCard);
     result("NCM Open GameCard database", rc);
@@ -321,10 +342,16 @@ static void delete_record(void) {
 static void draw_console(void) {
     printf("\x1b[2J\x1b[HGame-Key Card Placeholder Installer 0.1a\n\n");
     printf("Adds the inserted card to the HOME menu.\n\n");
+    if (s_card_count > 1)
+        printf("Card app: %d / %d\n", s_selected + 1, s_card_count);
+    if (s_title_name[0])
+        printf("Title: %s\n", s_title_name);
     printf("Title ID: %016llX\n", (unsigned long long)s_card_id);
     if (s_key.id == s_card_id && s_card_id)
         printf("Card version: %08X\n", s_key.version);
     printf("%s\n\n", s_status);
+    if (s_card_count > 1)
+        printf("Left/Right Switch app on card\n");
     printf("Y          Refresh\n");
     printf("Hold ZR+A  Add to HOME menu\n");
     printf("Hold ZR+X  Undo entry created by this app\n");
@@ -354,7 +381,12 @@ static void draw(void) {
 
     labCanvasRect(40, 90, 1200, 210, panel);
     labCanvasRect(40, 90, 5, 210, accent);
-    labCanvasText(66, 126, "INSERTED GAME CARD", 18, accent);
+    char card_header[64];
+    if (s_card_count > 1)
+        snprintf(card_header, sizeof(card_header), "INSERTED GAME CARD (%d / %d)", s_selected + 1, s_card_count);
+    else
+        snprintf(card_header, sizeof(card_header), "INSERTED GAME CARD");
+    labCanvasText(66, 126, card_header, 18, accent);
     labCanvasTextFit(66, 182, s_title_name[0] ? s_title_name :
         (s_card_id ? "Unknown title" : "No accessible game card"), 37, 1146, white);
     char detail[192];
@@ -382,9 +414,16 @@ static void draw(void) {
     } else labCanvasTextFit(66, 413, s_status, 23, 1144, white);
 
     labCanvasRect(40, 502, 1200, 1, line);
-    labCanvasText(48, 538, "Y  Refresh", 20, white);
-    labCanvasText(300, 538, "ZR + A  Add to HOME menu", 20, warn);
-    labCanvasText(815, 538, "ZR + X  Undo entry", 20, muted);
+    if (s_card_count > 1) {
+        labCanvasText(48, 538, "Y  Refresh", 20, white);
+        labCanvasText(220, 538, "ZR + A  Add to HOME menu", 20, warn);
+        labCanvasText(575, 538, "ZR + X  Undo entry", 20, muted);
+        labCanvasText(845, 538, "Left/Right  Switch app", 20, accent);
+    } else {
+        labCanvasText(48, 538, "Y  Refresh", 20, white);
+        labCanvasText(300, 538, "ZR + A  Add to HOME menu", 20, warn);
+        labCanvasText(815, 538, "ZR + X  Undo entry", 20, muted);
+    }
     labCanvasText(48, 578, "+  Exit", 18, muted);
     labCanvasText(300, 578, "Undo is available only before game data is installed.", 18, muted);
 
@@ -443,6 +482,14 @@ int main(void) {
         padUpdate(&pad);
         u64 down = padGetButtonsDown(&pad), held = padGetButtons(&pad);
         if (down & HidNpadButton_Plus) break;
+        if (s_card_count > 1 && (down & (HidNpadButton_Right | HidNpadButton_Left))) {
+            if (down & HidNpadButton_Right)
+                s_selected = (s_selected + 1) % s_card_count;
+            else
+                s_selected = (s_selected + s_card_count - 1) % s_card_count;
+            s_card_id = s_card_ids[s_selected];
+            inspect();
+        }
         if (down & HidNpadButton_Y) inspect();
         if ((down & HidNpadButton_A) && (held & HidNpadButton_ZR)) create_record();
         if ((down & HidNpadButton_X) && (held & HidNpadButton_ZR)) delete_record();
