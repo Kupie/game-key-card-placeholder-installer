@@ -4,7 +4,7 @@ include $(DEVKITPRO)/libounce/switch2_rules
 TARGET := game-key-card-placeholder-installer
 APP_TITLE := Game-Key Card Placeholder Installer
 APP_AUTHOR := Kupie
-APP_VERSION := 0.1a
+APP_VERSION := 0.2a
 NROFLAGS := --nacp=$(TARGET).nacp --icon=icon.jpg
 
 ARCH := $(SWITCH2_CPU) -mtp=soft -fPIE

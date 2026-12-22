@@ -340,7 +340,7 @@ static void delete_record(void) {
 }
 
 static void draw_console(void) {
-    printf("\x1b[2J\x1b[HGame-Key Card Placeholder Installer 0.1a\n\n");
+    printf("\x1b[2J\x1b[HGame-Key Card Placeholder Installer 0.2a\n\n");
     printf("Adds the inserted card to the HOME menu.\n\n");
     if (s_card_count > 1)
         printf("Card app: %d / %d\n", s_selected + 1, s_card_count);
@@ -377,7 +377,7 @@ static void draw(void) {
     if (!labCanvasBegin(bg)) return;
     labCanvasRect(0, 0, 1280, 8, accent);
     labCanvasText(48, 62, "Game-Key Card Placeholder Installer", 34, white);
-    labCanvasText(1092, 60, "v0.1a", 19, muted);
+    labCanvasText(1092, 60, "v0.2a", 19, muted);
 
     labCanvasRect(40, 90, 1200, 210, panel);
     labCanvasRect(40, 90, 5, 210, accent);
@@ -452,7 +452,7 @@ int main(void) {
     mkdir("sdmc:/switch", 0777);
     mkdir(DIR, 0777);
     s_log = fopen(LOG_PATH, "a");
-    note("=== Placeholder Installer 0.1a; GUI=%u ===", s_gui);
+    note("=== Placeholder Installer 0.2a; GUI=%u ===", s_gui);
     Result lrc = setInitialize();
     if (R_SUCCEEDED(lrc)) {
         u64 code = 0;

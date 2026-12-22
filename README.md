@@ -39,15 +39,17 @@ It's likely that other game key carts work the same way, at least in my opinion.
 
 ## Using it
 
-**Y** refreshes the card, and **+** exits. The app deliberately refuses cards that list more than one Application because there is no title selector. It also refuses to overwrite an existing HOME menu entry or proceed when NS says game data is already installed.
+If you do not have a digital game available for hbmenu override while the game-key card is inserted, an experimental option is to use [SeedSwap](https://github.com/Hinoaaaaaf212/SeedSwap) to install a Switch 1 title you own to the HOME menu. With kaiHEN running, hold **R** while launching that title to open hbmenu, then run this installer. This is a workaround until kaiHEN supports Album override; follow SeedSwap's own installation instructions.
+
+**Y** refreshes the card, **Left/Right** selects an Application ID when the card reports more than one, and **+** exits. The app lists up to 16 IDs and lets you create a placeholder for the selected one. It refuses to overwrite an existing HOME menu entry or proceed when NS says game data is already installed.
 
 Hold **ZR+X** to undo only while the matching card is inserted, this app's SD safety file still matches, the entry still has exactly the original GameCard reference, and no game entity has been installed. Once an update changes that entry, this Undo path stops rather than removing installed content. You can also remove the game through **System Settings > Data Management > Quick Delete/Manage Software**.
 
 Use the [game-key-card fork of Local Update Tool](https://github.com/Kupie/local-update-tool) alongside this installer. The original Local Update Tool cannot open a room for the blank placeholder: its NS delivery and Control lookups fail. The fork adds an **[Inserted Cart]** entry, treats missing local delivery data as an empty version, and reads the card's NACP directly.
 
 1. Copy `game-key-card-placeholder-installer.nro` to `/switch/game-key-card-placeholder-installer/` on the modded Switch 2, then insert the game-key card and launch the homebrew.
-2. Check the title ID it shows. Hold **ZR+A** to add the HOME menu entry. The app warns about the blank icon before it writes anything.
-3. Install the [game-key-card fork](https://github.com/Kupie/local-update-tool/releases/latest) to `/switch/local-update-tool/local-update-tool.nro` on the modded console. Open it, press **Y** to refresh if needed, select **[Inserted Cart]**, and press **A** to open the room. If the title also appears as a regular NS entry, choose **[Inserted Cart]**.
+2. Check the title ID it shows. Use **Left/Right** to select the intended ID if the card reports multiple applications. Hold **ZR+A** to add that ID's HOME menu entry. The app warns about the blank icon before it writes anything.
+3. Install the [game-key-card fork](https://github.com/Kupie/local-update-tool/releases/latest) to /switch/local-update-tool/local-update-tool.nro on the modded console. Open it, press **Y** to refresh if needed, select the matching **[Inserted Cart]** entry (shown as **[Inserted Cart N/M]** for multiple applications), and press **A** to open the room. If the title also appears as a regular NS entry, choose the card entry.
 4. On the donor console, select the same game, press **+**, then choose **Software Update → Match Version With Local Users** and join the room.
 5. On the modded console, press **A** to receive and install the matching Patch. Keep the card inserted while testing and playing the game. The fork writes its log to `/switch/local-update-tool/diagnostics.log`.
 
@@ -55,7 +57,7 @@ The homebrew keeps its log at `/switch/game-key-card-placeholder-installer/diagn
 
 ## Building it
 
-This is a standalone repo. Install ounce-devkit plus `switch-freetype`, `switch-harfbuzz`, `switch-libpng`, `switch-bzip2`, and `switch-zlib`, then run `make` in a devkitPro shell. The output is `game-key-card-placeholder-installer.nro`, with this repo's `icon.jpg`, author **Kupie**, and version **0.1a** embedded in the homebrew metadata. The icon should be a 256×256 baseline JPEG.
+This is a standalone repo. Install ounce-devkit plus `switch-freetype`, `switch-harfbuzz`, `switch-libpng`, `switch-bzip2`, and `switch-zlib`, then run `make` in a devkitPro shell. The output is `game-key-card-placeholder-installer.nro`, with this repo's `icon.jpg`, author **Kupie**, and version **0.2a** embedded in the homebrew metadata. The icon should be a 256×256 baseline JPEG.
 
 The GUI loads the console's shared fonts through `pl:u` and FreeType. It mounts the inserted card's Control NCA to read `control.nacp` directly, which lets it show the title even before NS has cached it. `source/main.c` has the NS record and undo calls; `source/title_name.c` handles the NACP title formats; `source/unicode_canvas.c` draws the UI.
 
